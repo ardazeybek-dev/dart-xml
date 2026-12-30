@@ -250,6 +250,64 @@ void main() {
           );
     });
 
+    test('hexadecimal and scientific notation are not valid', () {
+      for (final (text, type) in const [
+        ('0x1F', xsInteger),
+        ('-0x1', xsNegativeInteger),
+        ('0x0', xsUnsignedByte),
+        ('0x1F', xsDecimal),
+        ('1e-5', xsDecimal),
+        ('-0.0E0', xsDecimal),
+        ('.', xsDecimal),
+      ]) {
+        for (final item in [XPathString(text), XPathUntypedAtomic(text)]) {
+          check(
+            because: '$item to $type',
+            () => castAtomic(item, type),
+          ).throws<XPathEvaluationException>().which(
+            isXPathEvaluationException(errorCode: XPathErrorCode.FORG0001),
+          );
+        }
+      }
+      for (final (text, expected) in const [
+        ('1.', '1'),
+        ('+.5', '0.5'),
+        (' -12.50 ', '-12.5'),
+      ]) {
+        check(
+          because: text,
+          castAtomic(XPathString(text), xsDecimal).stringValue,
+        ).equals(expected);
+      }
+    });
+
+    test('casting to xs:numeric', () {
+      for (final item in [
+        XPathInteger.fromInt(17, xsShort),
+        XPathDecimal.parse('17.2'),
+        const XPathDouble(1.5),
+        const XPathDouble(1.5, xsFloat),
+      ]) {
+        check(because: '$item', castAtomic(item, xsNumeric)).identicalTo(item);
+      }
+      for (final item in const [
+        XPathString('12.5'),
+        XPathUntypedAtomic('12.5'),
+      ]) {
+        check(
+          because: '$item',
+          castAtomic(item, xsNumeric),
+        ).equals(const XPathDouble(12.5));
+      }
+      check(castAtomic(XPathBoolean.trueInstance, xsNumeric))
+          .equals(const XPathDouble(1.0));
+      check(() => castAtomic(const XPathString('x'), xsNumeric))
+          .throws<XPathEvaluationException>()
+          .which(
+            isXPathEvaluationException(errorCode: XPathErrorCode.FORG0001),
+          );
+    });
+
     test('additional casting branches', () {
       // Line 354: numeric to xsDecimal
       check(castAtomic(XPathInteger.fromInt(42), xsDecimal).stringValue)

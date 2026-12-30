@@ -89,12 +89,12 @@ final class XPathInteger extends XPathNumeric {
         ? trimmed.length - 1
         : trimmed.length;
     if (digits <= 15) {
-      final intVal = int.tryParse(trimmed);
+      final intVal = int.tryParse(trimmed, radix: 10);
       if (intVal != null) {
         return XPathInteger.fromInt(intVal, type);
       }
     }
-    return XPathInteger(BigInt.parse(trimmed), type);
+    return XPathInteger(BigInt.parse(trimmed, radix: 10), type);
   }
 
   static final _smallIntegers = List<XPathInteger>.generate(
