@@ -705,7 +705,7 @@ const _timezoneRegExpPart = r'(?<timezone>Z|[+-]\d{2}:\d{2})?';
 
 final _dateTimeRegExp = RegExp(
   '^'
-  r'(?<year>-?\d{4,})-(?<month>\d{2})-(?<day>\d{2})'
+  r'(?<year>-?(?:[1-9]\d{3,}|0\d{3}))-(?<month>\d{2})-(?<day>\d{2})'
   'T'
   r'(?<hour>\d{2}):(?<minute>\d{2}):(?<second>\d{2}(?:\.\d+)?)'
   '$_timezoneRegExpPart'
@@ -714,7 +714,7 @@ final _dateTimeRegExp = RegExp(
 
 final _dateRegExp = RegExp(
   '^'
-  r'(?<year>-?\d{4,})-(?<month>\d{2})-(?<day>\d{2})'
+  r'(?<year>-?(?:[1-9]\d{3,}|0\d{3}))-(?<month>\d{2})-(?<day>\d{2})'
   '$_timezoneRegExpPart'
   r'$',
 );
@@ -728,14 +728,14 @@ final _timeRegExp = RegExp(
 
 final _yearMonthRegExp = RegExp(
   '^'
-  r'(?<year>-?\d{4,})-(?<month>\d{2})'
+  r'(?<year>-?(?:[1-9]\d{3,}|0\d{3}))-(?<month>\d{2})'
   '$_timezoneRegExpPart'
   r'$',
 );
 
 final _yearRegExp = RegExp(
   '^'
-  r'(?<year>-?\d{4,})'
+  r'(?<year>-?(?:[1-9]\d{3,}|0\d{3}))'
   '$_timezoneRegExpPart'
   r'$',
 );

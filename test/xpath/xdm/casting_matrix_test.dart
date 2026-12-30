@@ -281,6 +281,52 @@ void main() {
       }
     });
 
+    test('years with superfluous zeros are not valid', () {
+      for (final (text, type) in const [
+        ('02004', xsGYear),
+        ('-02004', xsGYear),
+        ('02004-08', xsGYearMonth),
+        ('00004-08-01', xsDate),
+        ('02004-08-01T12:44:05', xsDateTime),
+      ]) {
+        check(
+          because: text,
+          () => castAtomic(XPathString(text), type),
+        ).throws<XPathEvaluationException>().which(
+          isXPathEvaluationException(errorCode: XPathErrorCode.FORG0001),
+        );
+      }
+      for (final text in const ['0004', '-0044', '2004', '12004']) {
+        check(
+          because: text,
+          castAtomic(XPathString(text), xsGYear).stringValue,
+        ).equals(text);
+      }
+    });
+
+    test('durations with an empty time are not valid', () {
+      for (final (text, type) in const [
+        ('P1Y24MT', xsDuration),
+        ('P1DT', xsDuration),
+        ('P1DT', xsDayTimeDuration),
+        ('PT', xsDayTimeDuration),
+      ]) {
+        check(
+          because: text,
+          () => castAtomic(XPathString(text), type),
+        ).throws<XPathEvaluationException>().which(
+          isXPathEvaluationException(errorCode: XPathErrorCode.FORG0001),
+        );
+      }
+    });
+
+    test('only XML whitespace is normalized', () {
+      const text = XPathString(' a\u00a0\t\r\nb\u00a0 ');
+      check(castAtomic(text, xsNormalizedString).stringValue)
+          .equals(' a\u00a0   b\u00a0 ');
+      check(castAtomic(text, xsToken).stringValue).equals('a\u00a0 b\u00a0');
+    });
+
     test('casting to xs:numeric', () {
       for (final item in [
         XPathInteger.fromInt(17, xsShort),

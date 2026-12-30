@@ -666,13 +666,14 @@ void _validateTargetConstraints(XPathAtomic item, XPathType targetType) {
   }
 }
 
-final _normalizeStringRegexp = RegExp(r'\s');
+final _normalizeStringRegexp = RegExp(r'[ \t\r\n]');
 String _normalizeString(String value) =>
     value.replaceAll(_normalizeStringRegexp, ' ');
 
-final _collapseWhitespaceRegExp = RegExp(r'\s+');
-String _collapseWhitespace(String value) =>
-    value.trim().replaceAll(_collapseWhitespaceRegExp, ' ');
+String _collapseWhitespace(String value) => value
+    .split(_normalizeStringRegexp)
+    .where((part) => part.isNotEmpty)
+    .join(' ');
 
 final _ncNameStartCharPattern = XmlToken.nameStartChars.replaceFirst(':', '');
 final _ncNameCharPattern = XmlToken.nameChars.replaceFirst(':', '');
