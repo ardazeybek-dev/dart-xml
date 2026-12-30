@@ -406,7 +406,21 @@ void main() {
           XPathString('Wed, 20 Aug 2014 14:36:01 -05:00 (EST)'),
         ),
       ]);
-      check(result.first.stringValue).equals('2014-08-20T19:36:01Z');
+      check(result.first.stringValue).equals('2014-08-20T14:36:01-05:00');
+    });
+
+    test('keeps the timezone', () {
+      for (final (text, expected) in const [
+        ('Wed, 6 Jun 94 07:29:35 +0500', '1994-06-06T07:29:35+05:00'),
+        ('Wed, 6 Jun 1994 07:29:35 EST', '1994-06-06T07:29:35-05:00'),
+        ('Wed Jun 06 11:54:45 EDT 2013', '2013-06-06T11:54:45-04:00'),
+        ('Wed, 6 Jun 1994 07:29:35 -0000', '1994-06-06T07:29:35Z'),
+      ]) {
+        check(
+          because: text,
+          fnParseIetfDate(context, [seq(text)]).first.stringValue,
+        ).equals(expected);
+      }
     });
 
     test('handles 24:00:00 midnight rollover', () {
