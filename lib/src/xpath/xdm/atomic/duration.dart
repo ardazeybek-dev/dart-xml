@@ -2,6 +2,7 @@ import '../../exceptions/error_code.dart';
 import '../../exceptions/evaluation_exception.dart';
 import '../atomic.dart';
 import '../types.dart';
+import 'numeric.dart';
 
 /// Representation of XPath duration values (xs:duration, xs:yearMonthDuration,
 /// and xs:dayTimeDuration).
@@ -161,7 +162,7 @@ final class XPathDuration extends XPathAtomic {
 
   /// Multiplies this duration by a factor.
   XPathDuration operator *(num factor) => XPathDuration(
-    totalMonths: (totalMonths * factor).round(),
+    totalMonths: roundHalfUp((totalMonths * factor).toDouble()).toInt(),
     totalMicroseconds: (totalMicroseconds * factor).round(),
     type: type,
   );
@@ -172,7 +173,7 @@ final class XPathDuration extends XPathAtomic {
       throw ArgumentError.value(divisor, 'divisor', 'Cannot divide by zero');
     }
     return XPathDuration(
-      totalMonths: (totalMonths / divisor).round(),
+      totalMonths: roundHalfUp((totalMonths / divisor).toDouble()).toInt(),
       totalMicroseconds: (totalMicroseconds / divisor).round(),
       type: type,
     );

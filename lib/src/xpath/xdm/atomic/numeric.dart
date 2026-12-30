@@ -903,3 +903,10 @@ String _toXPathScientific(double value) {
   final mantissa = rest.isEmpty ? '$firstDigit.0' : '$firstDigit.$rest';
   return '$sign${mantissa}E$exp';
 }
+
+/// Rounds like `fn:round`, where a half is rounded towards positive infinity.
+/// In Dart it is rounded away from zero.
+double roundHalfUp(double value) {
+  final result = value.roundToDouble();
+  return value - result == 0.5 ? result + 1.0 : result;
+}

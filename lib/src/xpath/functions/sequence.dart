@@ -160,10 +160,10 @@ XPathSequence _evalSubsequence(
     return XPathSequence.empty;
   }
 
-  final startRound = sVal.isInfinite ? sVal : sVal.roundToDouble();
+  final startRound = sVal.isInfinite ? sVal : roundHalfUp(sVal);
   final lengthRound = lVal == null
       ? null
-      : (lVal.isInfinite ? lVal : lVal.roundToDouble());
+      : (lVal.isInfinite ? lVal : roundHalfUp(lVal));
   final endRound = lengthRound != null
       ? startRound + lengthRound
       : double.infinity;

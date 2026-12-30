@@ -194,6 +194,12 @@ void main() {
       ).isXPathSequence([1]);
     });
 
+    test('rounds a half towards positive infinity', () {
+      expectEvaluate(document, 'subsequence(1 to 5, -0.5, 2.5)', [1, 2]);
+      expectEvaluate(document, 'subsequence(1 to 5, -1.5, 4)', [1, 2]);
+      expectEvaluate(document, 'subsequence(1 to 5, 1.5, 2.5)', [2, 3, 4]);
+    });
+
     test('handles negative starting position', () {
       check(
         fnSubsequence(context, [
