@@ -143,6 +143,31 @@ void main() {
           .throws<XPathEvaluationException>()
           .which(isXPathEvaluationException());
     });
+    test('integration doubles', () {
+      expectEvaluate(xml, '-7.5 mod 2e0', [-1.5]);
+      expectEvaluate(xml, '7.5 mod -2e0', [1.5]);
+      expectEvaluate(xml, '-7.5e0 mod 2', [-1.5]);
+      for (final expression in const [
+        '1e0 mod 0e0',
+        '1e0 mod 0',
+        '1 mod 0e0',
+        '1.5 mod 0e0',
+        '1e0 mod 0.0',
+      ]) {
+        check(
+          because: expression,
+          xml.xpathEvaluate(expression).first.stringValue,
+        ).equals('NaN');
+      }
+      for (final expression in const ['5 mod 0.0', '5.5 mod 0']) {
+        check(
+          because: expression,
+          () => xml.xpathEvaluate(expression),
+        ).throws<XPathEvaluationException>().which(
+          isXPathEvaluationException(errorCode: XPathErrorCode.FOAR0001),
+        );
+      }
+    });
   });
 
   group('op:numeric-unary-plus', () {

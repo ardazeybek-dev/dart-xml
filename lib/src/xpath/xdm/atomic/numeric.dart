@@ -501,7 +501,7 @@ final class XPathDecimal extends XPathNumeric {
   XPathNumeric operator %(XPathNumeric other) => switch (other) {
     final XPathInteger i => this % i.toDecimal(),
     final XPathDecimal d => _modDecimal(d),
-    final XPathDouble d => XPathDouble(toDouble() % d.value),
+    final XPathDouble d => XPathDouble(toDouble().remainder(d.value)),
   };
 
   XPathDecimal _modDecimal(XPathDecimal other) {
@@ -734,16 +734,8 @@ final class XPathDouble extends XPathNumeric {
   }
 
   @override
-  XPathNumeric operator %(XPathNumeric other) {
-    final otherD = other.toDouble();
-    if (otherD == 0.0) {
-      throw XPathEvaluationException(
-        XPathErrorCode.FOAR0001,
-        'Division by zero in mod',
-      );
-    }
-    return XPathDouble(value.remainder(otherD));
-  }
+  XPathNumeric operator %(XPathNumeric other) =>
+      XPathDouble(value.remainder(other.toDouble()));
 
   @override
   XPathDouble operator -() => XPathDouble(-value, type);

@@ -313,11 +313,8 @@ void main() {
           .which(
             isXPathEvaluationException(errorCode: XPathErrorCode.FOAR0001),
           );
-      check(() => const XPathDouble(10.0) % const XPathDouble(0.0))
-          .throws<XPathEvaluationException>()
-          .which(
-            isXPathEvaluationException(errorCode: XPathErrorCode.FOAR0001),
-          );
+      check((const XPathDouble(10.0) % const XPathDouble(0.0)).toDouble())
+          .isNaN;
     });
 
     test('cross-type idiv and mod on XPathDecimal', () {
