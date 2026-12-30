@@ -351,4 +351,14 @@ void main() {
           .isXPathSequence([true]);
     });
   });
+
+  test('xs:float with xs:integer or xs:decimal', () {
+    final xml = XmlDocument.parse('<r/>');
+    expectEvaluate(xml, 'xs:float(0.1) eq 0.1', [true]);
+    expectEvaluate(xml, '0.1 = xs:float(0.1)', [true]);
+    expectEvaluate(xml, 'xs:float(0.1) gt 0.1', [false]);
+    expectEvaluate(xml, '0.1 lt xs:float(0.1)', [false]);
+    expectEvaluate(xml, 'xs:float(16777216) eq 16777217', [true]);
+    expectEvaluate(xml, 'xs:float(0.1) eq 0.1e0', [false]);
+  });
 }

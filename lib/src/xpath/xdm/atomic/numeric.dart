@@ -237,7 +237,7 @@ final class XPathInteger extends XPathNumeric {
     if (other is XPathDecimal) return toDecimal().compareTo(other);
     if (other is XPathDouble) {
       if (other.value.isNaN) return -1;
-      final d = toDouble();
+      final d = _asFloating(toDouble(), other.type);
       if (d == other.value) return 0;
       return d.compareTo(other.value);
     }
@@ -568,7 +568,7 @@ final class XPathDecimal extends XPathNumeric {
     }
     if (other is XPathDouble) {
       if (other.value.isNaN) return -1;
-      final d = toDouble();
+      final d = _asFloating(toDouble(), other.type);
       if (d == other.value) return 0;
       return d.compareTo(other.value);
     }
@@ -810,7 +810,9 @@ final class XPathDouble extends XPathNumeric {
   @override
   int compareTo(XPathAtomic other) {
     if (other is XPathNumeric) {
-      final otherD = other.toDouble();
+      final otherD = other is XPathDouble
+          ? other.value
+          : _asFloating(other.toDouble(), type);
       if (value.isNaN || otherD.isNaN) return -1;
       if (value == otherD) return 0;
       return value.compareTo(otherD);
