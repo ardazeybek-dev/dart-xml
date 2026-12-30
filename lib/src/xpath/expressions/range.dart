@@ -38,7 +38,7 @@ class RangeExpression implements XPathExpression {
     final item = list.single;
     if (item is XPathInteger) return item;
     if (item is XPathUntypedAtomic) {
-      final parsed = BigInt.tryParse(item.stringValue.trim());
+      final parsed = BigInt.tryParse(item.stringValue.trim(), radix: 10);
       if (parsed != null) return XPathInteger(parsed);
       throw XPathEvaluationException(
         XPathErrorCode.FORG0001,

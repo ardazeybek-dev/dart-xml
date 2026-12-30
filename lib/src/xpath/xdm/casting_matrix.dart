@@ -301,6 +301,11 @@ XPathAtomic castAtomic(XPathAtomic item, XPathType targetType) {
     );
   }
 
+  // The union type xs:numeric keeps numbers, and tries xs:double first.
+  if (targetType == xsNumeric) {
+    return item is XPathNumeric ? item : castAtomic(item, xsDouble);
+  }
+
   final sourcePrimitive = primitiveCastingType(item.type);
   final targetPrimitive = primitiveCastingType(targetType);
 
@@ -428,6 +433,9 @@ XPathAtomic _performCast(
   return XPathDuration.dayTime(duration.totalMicroseconds);
 }
 
+/// The lexical space of `xs:decimal`, which has no exponent.
+final _decimalRegExp = RegExp(r'^[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)$');
+
 XPathAtomic _castFromString(
   String text,
   XPathType targetType,
@@ -451,6 +459,12 @@ XPathAtomic _castFromString(
       return XPathDouble.parse(trimmed, targetType);
     }
     if (targetPrimitive == xsDecimal) {
+      if (!_decimalRegExp.hasMatch(trimmed)) {
+        throw XPathEvaluationException(
+          XPathErrorCode.FORG0001,
+          'Invalid literal for ${targetType.name}: "$text"',
+        );
+      }
       return XPathDecimal.parse(trimmed);
     }
     if (targetPrimitive == xsInteger) {
