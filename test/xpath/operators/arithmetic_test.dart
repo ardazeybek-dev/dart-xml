@@ -443,4 +443,45 @@ void main() {
       check(opNumericUnaryMinus(XPathSequence.empty)).isEmpty;
     });
   });
+
+  group('numeric type promotion', () {
+    test('of xs:float', () {
+      for (final (expression, type, expected) in const [
+        ('xs:float(0.1) + xs:float(0.2)', 'float', '0.3'),
+        ('1.1 - xs:float(1)', 'float', '0.100000024'),
+        ('xs:float(3e38) * 10', 'float', 'INF'),
+        ('1 div xs:float(3)', 'float', '0.33333334'),
+        ('xs:float(7.5) mod 2', 'float', '1.5'),
+        ('xs:float(1) div 3e0', 'double', '0.3333333333333333'),
+        ('1e0 + xs:float(0.1)', 'double', '1.1000000014901161'),
+        ('avg((xs:float(1), 2, 1.5))', 'float', '1.5'),
+        ('sum((xs:float(0.1), 0.2))', 'float', '0.3'),
+      ]) {
+        check(
+          because: expression,
+          xml.xpathEvaluate(expression).first.stringValue,
+        ).equals(expected);
+        expectEvaluate(xml, '($expression) instance of xs:$type', [true]);
+      }
+    });
+
+    test('in comparisons', () {
+      expectEvaluate(xml, 'xs:float(0.1) eq 0.1', [true]);
+      expectEvaluate(xml, '0.1 = xs:float(0.1)', [true]);
+      expectEvaluate(xml, 'xs:float(0.1) gt 0.1', [false]);
+      expectEvaluate(xml, 'xs:float(16777216) eq 16777217', [true]);
+      expectEvaluate(xml, 'xs:float(0.1) eq 0.1e0', [false]);
+    });
+
+    test('in fn:min and fn:max', () {
+      expectEvaluate(xml, 'max((1, xs:float(0.5))) instance of xs:float', [
+        true,
+      ]);
+      expectEvaluate(xml, 'min((1, 2.5e0)) instance of xs:double', [true]);
+      expectEvaluate(xml, 'max((1, xs:float("NaN"))) instance of xs:float', [
+        true,
+      ]);
+      expectEvaluate(xml, 'max((3, 2.5)) instance of xs:integer', [true]);
+    });
+  });
 }

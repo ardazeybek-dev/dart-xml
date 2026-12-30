@@ -20,6 +20,34 @@ double roundToFloat(double value) {
   return _float32Holder[0];
 }
 
+/// Promotes the operands of an operation on an `xs:float` or `xs:double` to a
+/// common type: `xs:double` if either of them is one, and `xs:float` otherwise.
+///
+/// https://www.w3.org/TR/xpath-31/#promotion
+(double, double, XPathType) _promote(XPathNumeric left, XPathNumeric right) {
+  final a = left.toDouble();
+  final b = right.toDouble();
+  return left.type == xsDouble || right.type == xsDouble
+      ? (a, b, xsDouble)
+      : (roundToFloat(a), roundToFloat(b), xsFloat);
+}
+
+XPathDouble _floating(
+  XPathNumeric left,
+  XPathNumeric right,
+  double Function(double, double) operation,
+) {
+  final (a, b, type) = _promote(left, right);
+  final result = operation(a, b);
+  return XPathDouble(type == xsFloat ? roundToFloat(result) : result, type);
+}
+
+int _compareFloating(XPathNumeric left, XPathNumeric right) {
+  final (a, b, _) = _promote(left, right);
+  if (a.isNaN || b.isNaN) return -1;
+  return a == b ? 0 : a.compareTo(b);
+}
+
 /// Sealed base class for all XDM numeric atomic values.
 sealed class XPathNumeric extends XPathAtomic {
   /// Creates a numeric atomic value.
@@ -138,28 +166,28 @@ final class XPathInteger extends XPathNumeric {
   XPathNumeric operator +(XPathNumeric other) => switch (other) {
     final XPathInteger i => XPathInteger(value + i.value),
     final XPathDecimal d => toDecimal() + d,
-    final XPathDouble d => XPathDouble(toDouble() + d.value),
+    final XPathDouble d => _floating(this, d, (a, b) => a + b),
   };
 
   @override
   XPathNumeric operator -(XPathNumeric other) => switch (other) {
     final XPathInteger i => XPathInteger(value - i.value),
     final XPathDecimal d => toDecimal() - d,
-    final XPathDouble d => XPathDouble(toDouble() - d.value),
+    final XPathDouble d => _floating(this, d, (a, b) => a - b),
   };
 
   @override
   XPathNumeric operator *(XPathNumeric other) => switch (other) {
     final XPathInteger i => XPathInteger(value * i.value),
     final XPathDecimal d => toDecimal() * d,
-    final XPathDouble d => XPathDouble(toDouble() * d.value),
+    final XPathDouble d => _floating(this, d, (a, b) => a * b),
   };
 
   @override
   XPathNumeric operator /(XPathNumeric other) => switch (other) {
     final XPathInteger i => toDecimal() / i.toDecimal(),
     final XPathDecimal d => toDecimal() / d,
-    final XPathDouble d => XPathDouble(toDouble() / d.value),
+    final XPathDouble d => _floating(this, d, (a, b) => a / b),
   };
 
   @override
@@ -198,7 +226,7 @@ final class XPathInteger extends XPathNumeric {
             )
           : XPathInteger(value.remainder(i.value)),
     final XPathDecimal d => toDecimal() % d,
-    final XPathDouble d => XPathDouble(toDouble().remainder(d.value)),
+    final XPathDouble d => _floating(this, d, (a, b) => a.remainder(b)),
   };
 
   @override
@@ -213,12 +241,7 @@ final class XPathInteger extends XPathNumeric {
       return value.compareTo(other.value);
     }
     if (other is XPathDecimal) return toDecimal().compareTo(other);
-    if (other is XPathDouble) {
-      if (other.value.isNaN) return -1;
-      final d = toDouble();
-      if (d == other.value) return 0;
-      return d.compareTo(other.value);
-    }
+    if (other is XPathDouble) return _compareFloating(this, other);
     return super.compareTo(other);
   }
 
@@ -397,7 +420,7 @@ final class XPathDecimal extends XPathNumeric {
   XPathNumeric operator +(XPathNumeric other) => switch (other) {
     final XPathInteger i => this + i.toDecimal(),
     final XPathDecimal d => _addDecimal(d),
-    final XPathDouble d => XPathDouble(toDouble() + d.value),
+    final XPathDouble d => _floating(this, d, (a, b) => a + b),
   };
 
   XPathDecimal _addDecimal(XPathDecimal other) {
@@ -414,7 +437,7 @@ final class XPathDecimal extends XPathNumeric {
   XPathNumeric operator -(XPathNumeric other) => switch (other) {
     final XPathInteger i => this - i.toDecimal(),
     final XPathDecimal d => _subDecimal(d),
-    final XPathDouble d => XPathDouble(toDouble() - d.value),
+    final XPathDouble d => _floating(this, d, (a, b) => a - b),
   };
 
   XPathDecimal _subDecimal(XPathDecimal other) {
@@ -434,14 +457,14 @@ final class XPathDecimal extends XPathNumeric {
       unscaledValue * d.unscaledValue,
       scale + d.scale,
     ),
-    final XPathDouble d => XPathDouble(toDouble() * d.value),
+    final XPathDouble d => _floating(this, d, (a, b) => a * b),
   };
 
   @override
   XPathNumeric operator /(XPathNumeric other) => switch (other) {
     final XPathInteger i => this / i.toDecimal(),
     final XPathDecimal d => _divDecimal(d),
-    final XPathDouble d => XPathDouble(toDouble() / d.value),
+    final XPathDouble d => _floating(this, d, (a, b) => a / b),
   };
 
   XPathDecimal _divDecimal(XPathDecimal other) {
@@ -501,7 +524,7 @@ final class XPathDecimal extends XPathNumeric {
   XPathNumeric operator %(XPathNumeric other) => switch (other) {
     final XPathInteger i => this % i.toDecimal(),
     final XPathDecimal d => _modDecimal(d),
-    final XPathDouble d => XPathDouble(toDouble().remainder(d.value)),
+    final XPathDouble d => _floating(this, d, (a, b) => a.remainder(b)),
   };
 
   XPathDecimal _modDecimal(XPathDecimal other) {
@@ -529,12 +552,7 @@ final class XPathDecimal extends XPathNumeric {
       final u2 = other.unscaledValue * _ten.pow(maxScale - other.scale);
       return u1.compareTo(u2);
     }
-    if (other is XPathDouble) {
-      if (other.value.isNaN) return -1;
-      final d = toDouble();
-      if (d == other.value) return 0;
-      return d.compareTo(other.value);
-    }
+    if (other is XPathDouble) return _compareFloating(this, other);
     return super.compareTo(other);
   }
 
@@ -689,19 +707,19 @@ final class XPathDouble extends XPathNumeric {
 
   @override
   XPathNumeric operator +(XPathNumeric other) =>
-      XPathDouble(value + other.toDouble());
+      _floating(this, other, (a, b) => a + b);
 
   @override
   XPathNumeric operator -(XPathNumeric other) =>
-      XPathDouble(value - other.toDouble());
+      _floating(this, other, (a, b) => a - b);
 
   @override
   XPathNumeric operator *(XPathNumeric other) =>
-      XPathDouble(value * other.toDouble());
+      _floating(this, other, (a, b) => a * b);
 
   @override
   XPathNumeric operator /(XPathNumeric other) =>
-      XPathDouble(value / other.toDouble());
+      _floating(this, other, (a, b) => a / b);
 
   @override
   XPathInteger idiv(XPathNumeric other) {
@@ -735,19 +753,14 @@ final class XPathDouble extends XPathNumeric {
 
   @override
   XPathNumeric operator %(XPathNumeric other) =>
-      XPathDouble(value.remainder(other.toDouble()));
+      _floating(this, other, (a, b) => a.remainder(b));
 
   @override
   XPathDouble operator -() => XPathDouble(-value, type);
 
   @override
   int compareTo(XPathAtomic other) {
-    if (other is XPathNumeric) {
-      final otherD = other.toDouble();
-      if (value.isNaN || otherD.isNaN) return -1;
-      if (value == otherD) return 0;
-      return value.compareTo(otherD);
-    }
+    if (other is XPathNumeric) return _compareFloating(this, other);
     return super.compareTo(other);
   }
 

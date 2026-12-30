@@ -18,11 +18,13 @@ import '../xdm/atomic/boolean.dart';
 import '../xdm/atomic/duration.dart';
 import '../xdm/atomic/numeric.dart';
 import '../xdm/atomic/string.dart';
+import '../xdm/casting_matrix.dart';
 import '../xdm/function_item.dart';
 import '../xdm/functions/array.dart';
 import '../xdm/functions/map.dart';
 import '../xdm/item.dart';
 import '../xdm/sequence.dart';
+import '../xdm/types.dart';
 
 /// https://www.w3.org/TR/xpath-functions-31/#func-empty
 final fnEmpty = XPathFunctionItem.fn1(
@@ -614,7 +616,17 @@ List<XPathAtomic> _prepareMinMax(XPathSequence arg) {
       'fn:min/fn:max cannot compare numeric and string values',
     );
   }
-  return items;
+  // Numbers are converted to a common type if one of them is a floating-point.
+  final type = items.any((item) => item.type == xsDouble)
+      ? xsDouble
+      : items.any((item) => item.type == xsFloat)
+      ? xsFloat
+      : null;
+  if (type == null) return items;
+  return [
+    for (final item in items)
+      if (item is XPathNumeric) castAtomic(item, type) else item,
+  ];
 }
 
 XPathSequence _evalMax(XPathSequence arg) {
@@ -622,7 +634,7 @@ XPathSequence _evalMax(XPathSequence arg) {
   if (items.isEmpty) return XPathSequence.empty;
   for (final item in items) {
     if (item is XPathDouble && item.value.isNaN) {
-      return const XPathSequence.single(XPathDouble.nan);
+      return XPathSequence.single(item);
     }
   }
   var max = items.first;
@@ -649,7 +661,7 @@ XPathSequence _evalMin(XPathSequence arg) {
   if (items.isEmpty) return XPathSequence.empty;
   for (final item in items) {
     if (item is XPathDouble && item.value.isNaN) {
-      return const XPathSequence.single(XPathDouble.nan);
+      return XPathSequence.single(item);
     }
   }
   var min = items.first;
