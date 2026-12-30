@@ -107,6 +107,19 @@ void main() {
         const XPathDuration.dayTime(259200000000),
       ]);
     });
+    test('rounds half a month towards positive infinity', () {
+      for (final (expression, expected) in const [
+        ('xs:yearMonthDuration("P13M") * 0.5', 'P7M'),
+        ('xs:yearMonthDuration("-P13M") * 0.5', '-P6M'),
+        ('xs:yearMonthDuration("P5M") div 2', 'P3M'),
+        ('xs:yearMonthDuration("-P5M") div 2', '-P2M'),
+      ]) {
+        check(
+          because: expression,
+          xml.xpathEvaluate(expression).first.stringValue,
+        ).equals(expected);
+      }
+    });
     test('duration div duration', () {
       expectEvaluate(
         xml,
