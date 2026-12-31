@@ -434,6 +434,9 @@ XPathAtomic _performCast(
   return XPathDuration.dayTime(duration.totalMicroseconds);
 }
 
+/// The lexical space of `xs:decimal`, which has no exponent.
+final _decimalRegExp = RegExp(r'^[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)$');
+
 XPathAtomic _castFromString(
   String text,
   XPathType targetType,
@@ -457,6 +460,12 @@ XPathAtomic _castFromString(
       return XPathDouble.parse(trimmed, targetType);
     }
     if (targetPrimitive == xsDecimal) {
+      if (!_decimalRegExp.hasMatch(trimmed)) {
+        throw XPathEvaluationException(
+          XPathErrorCode.FORG0001,
+          'Invalid literal for ${targetType.name}: "$text"',
+        );
+      }
       return XPathDecimal.parse(trimmed);
     }
     if (targetPrimitive == xsInteger) {
@@ -658,13 +667,14 @@ void _validateTargetConstraints(XPathAtomic item, XPathType targetType) {
   }
 }
 
-final _normalizeStringRegexp = RegExp(r'\s');
+final _normalizeStringRegexp = RegExp(r'[ \t\r\n]');
 String _normalizeString(String value) =>
     value.replaceAll(_normalizeStringRegexp, ' ');
 
-final _collapseWhitespaceRegExp = RegExp(r'\s+');
-String _collapseWhitespace(String value) =>
-    value.trim().replaceAll(_collapseWhitespaceRegExp, ' ');
+String _collapseWhitespace(String value) => value
+    .split(_normalizeStringRegexp)
+    .where((part) => part.isNotEmpty)
+    .join(' ');
 
 final _ncNameStartCharPattern = XmlToken.nameStartChars.replaceFirst(':', '');
 final _ncNameCharPattern = XmlToken.nameChars.replaceFirst(':', '');

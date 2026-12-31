@@ -250,6 +250,83 @@ void main() {
           );
     });
 
+    test('hexadecimal and scientific notation are not valid', () {
+      for (final (text, type) in const [
+        ('0x1F', xsInteger),
+        ('-0x1', xsNegativeInteger),
+        ('0x0', xsUnsignedByte),
+        ('0x1F', xsDecimal),
+        ('1e-5', xsDecimal),
+        ('-0.0E0', xsDecimal),
+        ('.', xsDecimal),
+      ]) {
+        for (final item in [XPathString(text), XPathUntypedAtomic(text)]) {
+          check(
+            because: '$item to $type',
+            () => castAtomic(item, type),
+          ).throws<XPathEvaluationException>().which(
+            isXPathEvaluationException(errorCode: XPathErrorCode.FORG0001),
+          );
+        }
+      }
+      for (final (text, expected) in const [
+        ('1.', '1'),
+        ('+.5', '0.5'),
+        (' -12.50 ', '-12.5'),
+      ]) {
+        check(
+          because: text,
+          castAtomic(XPathString(text), xsDecimal).stringValue,
+        ).equals(expected);
+      }
+    });
+
+    test('years with superfluous zeros are not valid', () {
+      for (final (text, type) in const [
+        ('02004', xsGYear),
+        ('-02004', xsGYear),
+        ('02004-08', xsGYearMonth),
+        ('00004-08-01', xsDate),
+        ('02004-08-01T12:44:05', xsDateTime),
+      ]) {
+        check(
+          because: text,
+          () => castAtomic(XPathString(text), type),
+        ).throws<XPathEvaluationException>().which(
+          isXPathEvaluationException(errorCode: XPathErrorCode.FORG0001),
+        );
+      }
+      for (final text in const ['0004', '-0044', '2004', '12004']) {
+        check(
+          because: text,
+          castAtomic(XPathString(text), xsGYear).stringValue,
+        ).equals(text);
+      }
+    });
+
+    test('durations with an empty time are not valid', () {
+      for (final (text, type) in const [
+        ('P1Y24MT', xsDuration),
+        ('P1DT', xsDuration),
+        ('P1DT', xsDayTimeDuration),
+        ('PT', xsDayTimeDuration),
+      ]) {
+        check(
+          because: text,
+          () => castAtomic(XPathString(text), type),
+        ).throws<XPathEvaluationException>().which(
+          isXPathEvaluationException(errorCode: XPathErrorCode.FORG0001),
+        );
+      }
+    });
+
+    test('only XML whitespace is normalized', () {
+      const text = XPathString(' a\u00a0\t\r\nb\u00a0 ');
+      check(castAtomic(text, xsNormalizedString).stringValue)
+          .equals(' a\u00a0   b\u00a0 ');
+      check(castAtomic(text, xsToken).stringValue).equals('a\u00a0 b\u00a0');
+    });
+
     test('additional casting branches', () {
       // Line 354: numeric to xsDecimal
       check(castAtomic(XPathInteger.fromInt(42), xsDecimal).stringValue)

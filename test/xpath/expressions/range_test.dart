@@ -38,6 +38,8 @@ void main() {
     });
     test('untypedAtomic operands', () {
       expectEvaluate(xml, 'xs:untypedAtomic("1") to 3', [1, 2, 3]);
+      check(() => xml.xpathEvaluate('xs:untypedAtomic("0x1") to 3'))
+          .throws<XPathEvaluationException>();
       check(() => xml.xpathEvaluate('xs:untypedAtomic("abc") to 3'))
           .throws<XPathEvaluationException>()
           .which(
